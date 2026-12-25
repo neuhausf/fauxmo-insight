@@ -85,6 +85,7 @@ class HomeAssistantPlugin(FauxmoPlugin):
         name: str,
         port: int,
         entity_id: str,
+        power_entity_id: str,
         ha_host: str,
         ha_port: int = 8123,
         ha_protocol: str = "http",
@@ -107,6 +108,7 @@ class HomeAssistantPlugin(FauxmoPlugin):
         self.ha_url = f"{ha_protocol}://{ha_host}:{ha_port}"
 
         self.entity_id = entity_id
+        self.power_entity_id = power_entity_id
         self.timeout = timeout
 
         if domain is None:
@@ -168,6 +170,19 @@ class HomeAssistantPlugin(FauxmoPlugin):
         Returns: Device state as reported by HomeAssistant
         """
         url = f"{self.ha_url}/api/states/{self.entity_id}"
+
+        req = urllib.request.Request(url=url, headers=self.headers)
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            response = r.read().decode("utf")
+        return json.loads(response)["state"]
+    
+    def get_power(self) -> str:
+        """Query the power of a Home Assistant sensor.
+
+        Returns: Current power of a specific
+        entity reported by HomeAssistant
+        """
+        url = f"{self.ha_url}/api/states/{self.power_entity_id}"
 
         req = urllib.request.Request(url=url, headers=self.headers)
         with urllib.request.urlopen(req, timeout=self.timeout) as r:

@@ -227,11 +227,11 @@ class Fauxmo(asyncio.Protocol):
                 success = True
                 return_val = str(int(state.lower() == "on"))
         elif command_insight_format("GetInsightParams").casefold() in msg.casefold().replace(" ", ""):
-            random_number = random.randint(1000, 300000)
             action = "Get"
             action_type = "InsightParams"
             service_type = "insight"
-            return_val = f"8|1549126755|0|0|0|9319|10|{random_number}|0|0.000000|7000"
+            power = round((self.plugin.get_power() or 0) * 1000)            
+            return_val = f"8|1549126755|0|0|0|9319|10|{power}|0|0.000000|7000"
             success = True
             logger.info(f"{self.plugin.name} returning insight parameters")
 
@@ -239,14 +239,15 @@ class Fauxmo(asyncio.Protocol):
             action = "Set"
             action_type = "BinaryState"
             service_type = "basicevent"
+            power = round((self.plugin.get_power() or 0) * 1000)     
             if "<BinaryState>0</BinaryState>" in msg:
                 logger.info(f"Attempting to turn off {self.plugin.name}")
-                return_val = "0|1611532923|231|300|183183|1209600|8|1170|1164707|99830512"
+                return_val = f"0|1611532923|231|300|183183|1209600|8|1170|1164707|99830512"
                 success = self.plugin.off()
 
             elif "<BinaryState>1</BinaryState>" in msg:
                 logger.info(f"Attempting to turn on {self.plugin.name}")
-                return_val = "8|1611530424|231|300|183183|1209600|8|1190|1164707|99830512"
+                return_val = f"8|1611530424|231|300|183183|1209600|8|1190|1164707|99830512"
                 success = self.plugin.on()
 
             else:

@@ -53,6 +53,7 @@ class FauxmoPlugin(abc.ABC):
 
         if initial_state in {"on", "off"}:
             self._latest_action = initial_state
+        self._latest_power_reading = 0.0
 
     def __getattribute__(self, name: str) -> Callable:
         """Intercept `.on()` and `.off()` to set `_latest_action` attribute."""
@@ -96,6 +97,22 @@ class FauxmoPlugin(abc.ABC):
         behavior; instead, they should explicitly `return super().get_state()`.
         """
         return self.latest_action
+    
+    @abc.abstractmethod
+    def get_power(self) -> float:
+        """Run function when Alexa requests device state.
+
+        Should return a number if it can be determined, or "unknown" if
+        there is no mechanism for determining the device state, in which case
+        Alexa will complain that the device is not responding.
+
+        If state cannot be determined, a plugin can opt into this
+        implementation, which falls back on the `_latest_action` attribute.
+        It is intentionally left as an abstract method so that plugins cannot
+        omit a `get_state` method completely, which could lead to unexpected
+        behavior; instead, they should explicitly `return super().get_state()`.
+        """
+        return self.latest_power_reading
 
     def close(self) -> None:
         """Run when shutting down; allows plugin to clean up state."""
@@ -109,6 +126,16 @@ class FauxmoPlugin(abc.ABC):
 
         """
         return self._latest_action
+    
+    @property
+    def latest_power_reading(self) -> float:
+        """Return latest action in read-only manner.
+
+        Must be a function instead of e.g. property because it overrides
+        `get_state`, and therefore must be callable.
+
+        """
+        return self._latest_power_reading
 
     def __repr__(self) -> str:
         """Provide a default human-readable representation of the plugin."""
